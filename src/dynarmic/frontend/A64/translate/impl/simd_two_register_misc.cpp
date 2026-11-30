@@ -141,8 +141,11 @@ bool FloatRoundToIntegralHalfPrecision(TranslatorVisitor& v, bool Q, Vec Vn, Vec
     const size_t esize = 16;
 
     const IR::U128 operand = v.V(datasize, Vn);
-    const IR::U128 result = v.ir.FPVectorRoundInt(esize, operand, rounding_mode, exact);
-
+    IR::U128 result = v.ir.ZeroVector();
+    for (size_t lane = 0; lane < datasize / esize; ++lane) {
+        const IR::U16 value = v.ir.VectorGetElement(esize, operand, lane);
+        result = v.ir.VectorSetElement(esize, result, lane, v.ir.FPRoundInt(value, rounding_mode, exact));
+    }
     v.V(datasize, Vd, result);
     return true;
 }
@@ -391,7 +394,7 @@ bool TranslatorVisitor::FCVTN(bool Q, bool sz, Vec Vn, Vec Vd) {
     const size_t num_elements = datasize / esize;
 
     const IR::U128 operand = V(128, Vn);
-    const auto rounding_mode = ir.current_location->FPCR().RMode();
+    const auto rounding_mode = esize == 16 ? FP::RoundingMode::Current : ir.current_location->FPCR().RMode();
     IR::U128 result = ir.ZeroVector();
 
     for (size_t i = 0; i < num_elements; i++) {
@@ -511,7 +514,7 @@ bool TranslatorVisitor::FRINTA_2(bool Q, bool sz, Vec Vn, Vec Vd) {
 }
 
 bool TranslatorVisitor::FRINTX_1(bool Q, Vec Vn, Vec Vd) {
-    return FloatRoundToIntegralHalfPrecision(*this, Q, Vn, Vd, ir.current_location->FPCR().RMode(), true);
+    return FloatRoundToIntegralHalfPrecision(*this, Q, Vn, Vd, FP::RoundingMode::Current, true);
 }
 
 bool TranslatorVisitor::FRINTX_2(bool Q, bool sz, Vec Vn, Vec Vd) {
@@ -519,7 +522,7 @@ bool TranslatorVisitor::FRINTX_2(bool Q, bool sz, Vec Vn, Vec Vd) {
 }
 
 bool TranslatorVisitor::FRINTI_1(bool Q, Vec Vn, Vec Vd) {
-    return FloatRoundToIntegralHalfPrecision(*this, Q, Vn, Vd, ir.current_location->FPCR().RMode(), false);
+    return FloatRoundToIntegralHalfPrecision(*this, Q, Vn, Vd, FP::RoundingMode::Current, false);
 }
 
 bool TranslatorVisitor::FRINTI_2(bool Q, bool sz, Vec Vn, Vec Vd) {
@@ -531,7 +534,11 @@ bool TranslatorVisitor::FRECPE_3(bool Q, Vec Vn, Vec Vd) {
     const size_t esize = 16;
 
     const IR::U128 operand = V(datasize, Vn);
-    const IR::U128 result = ir.FPVectorRecipEstimate(esize, operand);
+    IR::U128 result = ir.ZeroVector();
+    for (size_t lane = 0; lane < datasize / esize; ++lane) {
+        const IR::U16 value = ir.VectorGetElement(esize, operand, lane);
+        result = ir.VectorSetElement(esize, result, lane, ir.FPRecipEstimate(value));
+    }
 
     V(datasize, Vd, result);
     return true;
@@ -572,7 +579,11 @@ bool TranslatorVisitor::FRSQRTE_3(bool Q, Vec Vn, Vec Vd) {
     const size_t esize = 16;
 
     const IR::U128 operand = V(datasize, Vn);
-    const IR::U128 result = ir.FPVectorRSqrtEstimate(esize, operand);
+    IR::U128 result = ir.ZeroVector();
+    for (size_t lane = 0; lane < datasize / esize; ++lane) {
+        const IR::U16 value = ir.VectorGetElement(esize, operand, lane);
+        result = ir.VectorSetElement(esize, result, lane, ir.FPRSqrtEstimate(value));
+    }
 
     V(datasize, Vd, result);
     return true;

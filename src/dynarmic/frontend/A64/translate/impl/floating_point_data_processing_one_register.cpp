@@ -48,8 +48,8 @@ bool TranslatorVisitor::FSQRT_float(Imm<2> type, Vec Vn, Vec Vd) {
     if (!datasize) {
         return UnallocatedEncoding();
     }
-    if (*datasize == 16) {  // x86Sim: FEAT_FP16 via binary32
-        SingleToFP16(*this, Vd, ir.FPSqrt(FP16ToSingle(*this, Vn)));
+    if (*datasize == 16) {
+        V_scalar(16, Vd, ir.FPSqrt(IR::U16(V_scalar(16, Vn))));
         return true;
     }
 
@@ -106,7 +106,7 @@ bool TranslatorVisitor::FCVT_float(Imm<2> type, Imm<2> opc, Vec Vn, Vec Vd) {
     }
 
     const IR::UAny operand = V_scalar(*srcsize, Vn);
-    const auto rounding_mode = ir.current_location->FPCR().RMode();
+    const auto rounding_mode = (*srcsize == 16 || *dstsize == 16) ? FP::RoundingMode::Current : ir.current_location->FPCR().RMode();
 
     IR::UAny result;
     switch (*srcsize) {
@@ -180,11 +180,11 @@ bool TranslatorVisitor::FRINTA_float(Imm<2> type, Vec Vn, Vec Vd) {
 }
 
 bool TranslatorVisitor::FRINTX_float(Imm<2> type, Vec Vn, Vec Vd) {
-    return FloatingPointRoundToIntegral(*this, type, Vn, Vd, ir.current_location->FPCR().RMode(), true);
+    return FloatingPointRoundToIntegral(*this, type, Vn, Vd, type == 0b11 ? FP::RoundingMode::Current : ir.current_location->FPCR().RMode(), true);
 }
 
 bool TranslatorVisitor::FRINTI_float(Imm<2> type, Vec Vn, Vec Vd) {
-    return FloatingPointRoundToIntegral(*this, type, Vn, Vd, ir.current_location->FPCR().RMode(), false);
+    return FloatingPointRoundToIntegral(*this, type, Vn, Vd, type == 0b11 ? FP::RoundingMode::Current : ir.current_location->FPCR().RMode(), false);
 }
 
 }  // namespace Dynarmic::A64

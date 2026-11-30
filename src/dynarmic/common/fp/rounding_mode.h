@@ -22,6 +22,8 @@ enum class RoundingMode {
     /// Von Neumann rounding (as modified by Brent). Also known as sticky rounding.
     /// Set the least significant bit to 1 if the result is not exact.
     ToOdd,
+    /// Resolve FPCR.RMode at execution time (for translators whose code is shared across FPCR settings).
+    Current = 7,
 };
 
 }  // namespace Dynarmic::FP

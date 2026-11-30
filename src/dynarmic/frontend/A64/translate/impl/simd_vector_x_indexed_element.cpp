@@ -97,21 +97,22 @@ bool FPMultiplyByElementHalfPrecision(TranslatorVisitor& v, bool Q, Imm<1> L, Im
     const IR::U128 operand2 = Q ? v.ir.VectorBroadcastElement(esize, v.V(idxdsize, Vm), index) : v.ir.VectorBroadcastElementLower(esize, v.V(idxdsize, Vm), index);
     const IR::U128 operand3 = v.V(datasize, Vd);
 
-    // TODO: We currently don't implement half-precision paths for
-    //       regular multiplies and extended multiplies.
-    const IR::U128 result = [&] {
-        switch (extra_behavior) {
-        case ExtraBehavior::None:
-            break;
-        case ExtraBehavior::Extended:
-            break;
-        case ExtraBehavior::Accumulate:
-            return v.ir.FPVectorMulAdd(esize, operand3, operand1, operand2);
-        case ExtraBehavior::Subtract:
-            return v.ir.FPVectorMulAdd(esize, operand3, v.ir.FPVectorNeg(esize, operand1), operand2);
-        }
-        UNREACHABLE();
-    }();
+    IR::U128 result = v.ir.ZeroVector();
+    for (size_t lane = 0; lane < datasize / esize; ++lane) {
+        IR::U16 a = v.ir.VectorGetElement(esize, operand1, lane);
+        const IR::U16 b = v.ir.VectorGetElement(esize, operand2, lane);
+        const IR::U16 value = [&]() -> IR::U16 {
+            switch (extra_behavior) {
+            case ExtraBehavior::None: return v.ir.FPMul(a, b);
+            case ExtraBehavior::Extended: return v.ir.FPMulX(a, b);
+            case ExtraBehavior::Subtract: a = v.ir.FPNeg(a); [[fallthrough]];
+            case ExtraBehavior::Accumulate:
+                return v.ir.FPMulAdd(IR::U16(v.ir.VectorGetElement(esize, operand3, lane)), a, b);
+            }
+            UNREACHABLE();
+        }();
+        result = v.ir.VectorSetElement(esize, result, lane, value);
+    }
     v.V(datasize, Vd, result);
     return true;
 }

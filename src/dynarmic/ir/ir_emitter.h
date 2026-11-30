@@ -326,6 +326,22 @@ public:
     U128 ZeroVector();
 
     U16U32U64 FPAbs(const U16U32U64& a);
+    U16 FPAdd(const U16& a, const U16& b);
+    U16 FPDiv(const U16& a, const U16& b);
+    U16 FPMax(const U16& a, const U16& b);
+    U16 FPMaxNumeric(const U16& a, const U16& b);
+    U16 FPMin(const U16& a, const U16& b);
+    U16 FPMinNumeric(const U16& a, const U16& b);
+    U16 FPMul(const U16& a, const U16& b);
+    U16 FPMulX(const U16& a, const U16& b);
+    U16 FPSub(const U16& a, const U16& b);
+    U16 FPEqual(const U16& a, const U16& b);
+    U16 FPGreater(const U16& a, const U16& b);
+    U16 FPGreaterEqual(const U16& a, const U16& b);
+    U16 FPSqrt(const U16& a);
+    NZCV FPCompare(const U16& a, const U16& b, bool exc_on_qnan);
+    U16 FPSignedFixedToHalf(const U16U32U64& a, size_t fbits, FP::RoundingMode rounding);
+    U16 FPUnsignedFixedToHalf(const U16U32U64& a, size_t fbits, FP::RoundingMode rounding);
     U32U64 FPAdd(const U32U64& a, const U32U64& b);
     NZCV FPCompare(const U32U64& a, const U32U64& b, bool exc_on_qnan);
     U32U64 FPDiv(const U32U64& a, const U32U64& b);

@@ -337,11 +337,8 @@ bool TranslatorVisitor::FACGT_2(bool sz, Vec Vm, Vec Vn, Vec Vd) {
 }
 
 bool TranslatorVisitor::FCMEQ_reg_1(Vec Vm, Vec Vn, Vec Vd) {
-    const IR::U128 lhs = V(128, Vn);
-    const IR::U128 rhs = V(128, Vm);
-    const IR::U128 result = ir.FPVectorEqual(16, lhs, rhs);
-
-    V_scalar(16, Vd, ir.VectorGetElement(16, result, 0));
+    const IR::U16 a = V_scalar(16, Vn), b = V_scalar(16, Vm);
+    V_scalar(16, Vd, ir.FPEqual(a, b));
     return true;
 }
 

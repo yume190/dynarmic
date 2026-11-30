@@ -14,9 +14,17 @@ bool FPCompare(TranslatorVisitor& v, Imm<2> type, Vec Vm, Cond cond, Vec Vn, Imm
     }
     const u32 flags = nzcv.ZeroExtend<u32>() << 28;
 
-    // x86Sim: FEAT_FP16 compares in binary32 (exact)
-    const IR::U32U64 operand1 = *datasize == 16 ? IR::U32U64(FP16ToSingle(v, Vn)) : IR::U32U64(v.V_scalar(*datasize, Vn));
-    const IR::U32U64 operand2 = *datasize == 16 ? IR::U32U64(FP16ToSingle(v, Vm)) : IR::U32U64(v.V_scalar(*datasize, Vm));
+    if (*datasize == 16) {
+        // A false FCCMP condition must not raise exceptions from either source operand.
+        const IR::U32 a = v.ir.ZeroExtendToWord(v.V_scalar(16, Vn)), b = v.ir.ZeroExtendToWord(v.V_scalar(16, Vm));
+        const IR::U16 x = v.ir.LeastSignificantHalf(v.ir.ConditionalSelect(cond, a, v.ir.Imm32(0)));
+        const IR::U16 y = v.ir.LeastSignificantHalf(v.ir.ConditionalSelect(cond, b, v.ir.Imm32(0)));
+        const auto then_flags = v.ir.FPCompare(x, y, exc_on_qnan);
+        v.ir.SetNZCV(v.ir.ConditionalSelect(cond, then_flags, v.ir.NZCVFromPackedFlags(v.ir.Imm32(flags))));
+        return true;
+    }
+    const IR::U32U64 operand1 = v.V_scalar(*datasize, Vn);
+    const IR::U32U64 operand2 = v.V_scalar(*datasize, Vm);
 
     const IR::NZCV then_flags = v.ir.FPCompare(operand1, operand2, exc_on_qnan);
     const IR::NZCV else_flags = v.ir.NZCVFromPackedFlags(v.ir.Imm32(flags));

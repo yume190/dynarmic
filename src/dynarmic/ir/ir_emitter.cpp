@@ -2069,6 +2069,80 @@ U16U32U64 IREmitter::FPAbs(const U16U32U64& a) {
     }
 }
 
+U16 IREmitter::FPAdd(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPAdd16, a, b);
+}
+
+U16 IREmitter::FPDiv(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPDiv16, a, b);
+}
+
+U16 IREmitter::FPMax(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPMax16, a, b);
+}
+
+U16 IREmitter::FPMaxNumeric(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPMaxNumeric16, a, b);
+}
+
+U16 IREmitter::FPMin(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPMin16, a, b);
+}
+
+U16 IREmitter::FPMinNumeric(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPMinNumeric16, a, b);
+}
+
+U16 IREmitter::FPMul(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPMul16, a, b);
+}
+
+U16 IREmitter::FPMulX(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPMulX16, a, b);
+}
+
+U16 IREmitter::FPSub(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPSub16, a, b);
+}
+
+U16 IREmitter::FPEqual(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPEqual16, a, b);
+}
+
+U16 IREmitter::FPGreater(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPGreater16, a, b);
+}
+
+U16 IREmitter::FPGreaterEqual(const U16& a, const U16& b) {
+    return Inst<U16>(Opcode::FPGreaterEqual16, a, b);
+}
+
+U16 IREmitter::FPSqrt(const U16& a) {
+    return Inst<U16>(Opcode::FPSqrt16, a);
+}
+
+NZCV IREmitter::FPCompare(const U16& a, const U16& b, bool exc_on_qnan) {
+    return Inst<NZCV>(Opcode::FPCompare16, a, b, Imm1(exc_on_qnan));
+}
+
+U16 IREmitter::FPSignedFixedToHalf(const U16U32U64& a, size_t fbits, FP::RoundingMode rounding) {
+    switch (a.GetType()) {
+    case Type::U16: return Inst<U16>(Opcode::FPFixedS16ToHalf, a, Imm8(u8(fbits)), Imm8(u8(rounding)));
+    case Type::U32: return Inst<U16>(Opcode::FPFixedS32ToHalf, a, Imm8(u8(fbits)), Imm8(u8(rounding)));
+    case Type::U64: return Inst<U16>(Opcode::FPFixedS64ToHalf, a, Imm8(u8(fbits)), Imm8(u8(rounding)));
+    default: UNREACHABLE();
+    }
+}
+
+U16 IREmitter::FPUnsignedFixedToHalf(const U16U32U64& a, size_t fbits, FP::RoundingMode rounding) {
+    switch (a.GetType()) {
+    case Type::U16: return Inst<U16>(Opcode::FPFixedU16ToHalf, a, Imm8(u8(fbits)), Imm8(u8(rounding)));
+    case Type::U32: return Inst<U16>(Opcode::FPFixedU32ToHalf, a, Imm8(u8(fbits)), Imm8(u8(rounding)));
+    case Type::U64: return Inst<U16>(Opcode::FPFixedU64ToHalf, a, Imm8(u8(fbits)), Imm8(u8(rounding)));
+    default: UNREACHABLE();
+    }
+}
+
 U32U64 IREmitter::FPAdd(const U32U64& a, const U32U64& b) {
     ASSERT(a.GetType() == b.GetType());
 

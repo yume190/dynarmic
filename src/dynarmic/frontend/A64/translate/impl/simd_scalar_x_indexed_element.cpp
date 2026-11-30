@@ -68,16 +68,8 @@ bool MultiplyByElementHalfPrecision(TranslatorVisitor& v, Imm<1> L, Imm<1> M, Im
     const IR::U16 result = [&]() -> IR::U16 {
         IR::U16 operand1 = v.V_scalar(esize, Vn);
 
-        // TODO: Currently we don't implement half-precision paths
-        //       for regular multiplication and extended multiplication.
-
-        if (extra_behavior == ExtraBehavior::None) {
-            ASSERT_FALSE("half-precision option unimplemented");
-        }
-
-        if (extra_behavior == ExtraBehavior::MultiplyExtended) {
-            ASSERT_FALSE("half-precision option unimplemented");
-        }
+        if (extra_behavior == ExtraBehavior::None) return v.ir.FPMul(operand1, element);
+        if (extra_behavior == ExtraBehavior::MultiplyExtended) return v.ir.FPMulX(operand1, element);
 
         if (extra_behavior == ExtraBehavior::Subtract) {
             operand1 = v.ir.FPNeg(operand1);

@@ -61,7 +61,8 @@ static void EmitConvert(oaknut::CodeGenerator&, EmitContext& ctx, IR::Inst* inst
     auto args = ctx.reg_alloc.GetArgumentInfo(inst);
     auto Vto = ctx.reg_alloc.WriteVec<bitsize_to>(inst);
     auto Vfrom = ctx.reg_alloc.ReadVec<bitsize_from>(args[0]);
-    const auto rounding_mode = static_cast<FP::RoundingMode>(args[1].GetImmediateU8());
+    const auto encoded_rounding = static_cast<FP::RoundingMode>(args[1].GetImmediateU8());
+    const auto rounding_mode = encoded_rounding == FP::RoundingMode::Current ? ctx.FPCR().RMode() : encoded_rounding;
     RegAlloc::Realize(Vto, Vfrom);
     ctx.fpsr.Load();
 
@@ -163,7 +164,8 @@ static void EmitFromFixed(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Ins
     auto Vto = ctx.reg_alloc.WriteVec<bitsize_to>(inst);
     auto Rfrom = ctx.reg_alloc.ReadReg<std::max<size_t>(bitsize_from, 32)>(args[0]);
     const size_t fbits = args[1].GetImmediateU8();
-    const auto rounding_mode = static_cast<FP::RoundingMode>(args[2].GetImmediateU8());
+    const auto encoded_rounding = static_cast<FP::RoundingMode>(args[2].GetImmediateU8());
+    const auto rounding_mode = encoded_rounding == FP::RoundingMode::Current ? ctx.FPCR().RMode() : encoded_rounding;
     RegAlloc::Realize(Vto, Rfrom);
     ctx.fpsr.Load();
 
@@ -430,10 +432,22 @@ void EmitIR<IR::Opcode::FPRecipStepFused64>(oaknut::CodeGenerator& code, EmitCon
 
 template<>
 void EmitIR<IR::Opcode::FPRoundInt16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
-    (void)code;
-    (void)ctx;
-    (void)inst;
-    ASSERT_FALSE("Unimplemented");
+    const auto rounding = static_cast<FP::RoundingMode>(inst->GetArg(1).GetU8());
+    const bool exact = inst->GetArg(2).GetU1();
+    EmitTwoOp<16>(code, ctx, inst, [&](auto& result, auto& operand) {
+        if (rounding == FP::RoundingMode::Current) {
+            if (exact) code.FRINTX(result, operand); else code.FRINTI(result, operand);
+            return;
+        }
+        switch (rounding) {
+        case FP::RoundingMode::ToNearest_TieEven: code.FRINTN(result, operand); break;
+        case FP::RoundingMode::TowardsPlusInfinity: code.FRINTP(result, operand); break;
+        case FP::RoundingMode::TowardsMinusInfinity: code.FRINTM(result, operand); break;
+        case FP::RoundingMode::TowardsZero: code.FRINTZ(result, operand); break;
+        case FP::RoundingMode::ToNearest_TieAwayFromZero: code.FRINTA(result, operand); break;
+        default: UNREACHABLE();
+        }
+    });
 }
 
 template<>
@@ -797,5 +811,121 @@ template<>
 void EmitIR<IR::Opcode::FPFixedS64ToSingle>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
     EmitFromFixed<64, 32>(code, ctx, inst, [&](auto& Sto, auto& Xfrom, u8 fbits) { fbits ? code.SCVTF(Sto, Xfrom, fbits) : code.SCVTF(Sto, Xfrom); });
 }
+
+
+template<>
+void EmitIR<IR::Opcode::FPAdd16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FADD(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPDiv16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FDIV(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPMax16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FMAX(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPMaxNumeric16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FMAXNM(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPMin16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FMIN(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPMinNumeric16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FMINNM(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPMul16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FMUL(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPMulX16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FMULX(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPSub16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FSUB(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPEqual16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FCMEQ(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPGreater16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FCMGT(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPGreaterEqual16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitThreeOp<16>(code, ctx, inst, [&](auto& result, auto& a, auto& b) { code.FCMGE(result, a, b); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPSqrt16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitTwoOp<16>(code, ctx, inst, [&](auto& result, auto& a) { code.FSQRT(result, a); });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPCompare16>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitCompare<16>(code, ctx, inst);
+}
+
+template<>
+void EmitIR<IR::Opcode::FPFixedS16ToHalf>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitFromFixed<16, 16>(code, ctx, inst, [&](auto& to, auto& from, u8 fbits) {
+        code.LSL(Wscratch0, from, 16);
+        code.SCVTF(to, Wscratch0, fbits + 16);
+    });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPFixedS32ToHalf>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitFromFixed<32, 16>(code, ctx, inst, [&](auto& to, auto& from, u8 fbits) {
+        fbits ? code.SCVTF(to, from, fbits) : code.SCVTF(to, from);
+    });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPFixedS64ToHalf>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitFromFixed<64, 16>(code, ctx, inst, [&](auto& to, auto& from, u8 fbits) {
+        fbits ? code.SCVTF(to, from, fbits) : code.SCVTF(to, from);
+    });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPFixedU16ToHalf>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitFromFixed<16, 16>(code, ctx, inst, [&](auto& to, auto& from, u8 fbits) {
+        code.LSL(Wscratch0, from, 16);
+        code.UCVTF(to, Wscratch0, fbits + 16);
+    });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPFixedU32ToHalf>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitFromFixed<32, 16>(code, ctx, inst, [&](auto& to, auto& from, u8 fbits) {
+        fbits ? code.UCVTF(to, from, fbits) : code.UCVTF(to, from);
+    });
+}
+
+template<>
+void EmitIR<IR::Opcode::FPFixedU64ToHalf>(oaknut::CodeGenerator& code, EmitContext& ctx, IR::Inst* inst) {
+    EmitFromFixed<64, 16>(code, ctx, inst, [&](auto& to, auto& from, u8 fbits) {
+        fbits ? code.UCVTF(to, from, fbits) : code.UCVTF(to, from);
+    });
+}
+
 
 }  // namespace Dynarmic::Backend::Arm64

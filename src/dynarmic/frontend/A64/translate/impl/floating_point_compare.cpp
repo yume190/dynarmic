@@ -13,14 +13,14 @@ bool FPCompare(TranslatorVisitor& v, Imm<2> type, Vec Vm, Vec Vn, bool exc_on_qn
         return v.UnallocatedEncoding();
     }
 
-    const size_t size = *datasize == 16 ? 32 : *datasize;  // x86Sim: FEAT_FP16 compares in binary32 (exact)
-    const IR::U32U64 operand1 = *datasize == 16 ? IR::U32U64(FP16ToSingle(v, Vn)) : IR::U32U64(v.V_scalar(*datasize, Vn));
-    IR::U32U64 operand2;
-    if (cmp_with_zero) {
-        operand2 = v.I(size, 0);
-    } else {
-        operand2 = *datasize == 16 ? IR::U32U64(FP16ToSingle(v, Vm)) : IR::U32U64(v.V_scalar(*datasize, Vm));
+    if (*datasize == 16) {
+        const IR::U16 a = v.V_scalar(16, Vn);
+        const IR::U16 b = cmp_with_zero ? v.ir.Imm16(0) : IR::U16(v.V_scalar(16, Vm));
+        v.ir.SetNZCV(v.ir.FPCompare(a, b, exc_on_qnan));
+        return true;
     }
+    const IR::U32U64 operand1 = v.V_scalar(*datasize, Vn);
+    const IR::U32U64 operand2 = cmp_with_zero ? IR::U32U64(v.I(*datasize, 0)) : IR::U32U64(v.V_scalar(*datasize, Vm));
 
     const auto nzcv = v.ir.FPCompare(operand1, operand2, exc_on_qnan);
     v.ir.SetNZCV(nzcv);

@@ -296,6 +296,26 @@ bool Inst::WritesToFPSRCumulativeExceptionBits() const {
 
 bool Inst::ReadsFromAndWritesToFPSRCumulativeExceptionBits() const {
     switch (op) {
+    case Opcode::FPAdd16:
+    case Opcode::FPDiv16:
+    case Opcode::FPMax16:
+    case Opcode::FPMaxNumeric16:
+    case Opcode::FPMin16:
+    case Opcode::FPMinNumeric16:
+    case Opcode::FPMul16:
+    case Opcode::FPMulX16:
+    case Opcode::FPSub16:
+    case Opcode::FPEqual16:
+    case Opcode::FPGreater16:
+    case Opcode::FPGreaterEqual16:
+    case Opcode::FPSqrt16:
+    case Opcode::FPCompare16:
+    case Opcode::FPFixedS16ToHalf:
+    case Opcode::FPFixedS32ToHalf:
+    case Opcode::FPFixedS64ToHalf:
+    case Opcode::FPFixedU16ToHalf:
+    case Opcode::FPFixedU32ToHalf:
+    case Opcode::FPFixedU64ToHalf:
     case Opcode::FPAdd32:
     case Opcode::FPAdd64:
     case Opcode::FPCompare32:

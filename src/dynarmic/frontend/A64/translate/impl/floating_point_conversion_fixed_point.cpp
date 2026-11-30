@@ -10,7 +10,7 @@ namespace Dynarmic::A64 {
 bool TranslatorVisitor::SCVTF_float_fix(bool sf, Imm<2> type, Imm<6> scale, Reg Rn, Vec Vd) {
     const size_t intsize = sf ? 64 : 32;
     const auto fltsize = FPGetDataSize(type);
-    if (!fltsize || *fltsize == 16) {
+    if (!fltsize) {
         return UnallocatedEncoding();
     }
     if (!sf && !scale.Bit<5>()) {
@@ -20,6 +20,10 @@ bool TranslatorVisitor::SCVTF_float_fix(bool sf, Imm<2> type, Imm<6> scale, Reg 
     const FP::RoundingMode rounding_mode = ir.current_location->FPCR().RMode();
 
     const IR::U32U64 intval = X(intsize, Rn);
+    if (*fltsize == 16) {
+        V_scalar(16, Vd, ir.FPSignedFixedToHalf(intval, fracbits, FP::RoundingMode::Current));
+        return true;
+    }
     const IR::U32U64 fltval = [&]() -> IR::U32U64 {
         switch (*fltsize) {
         case 32:
@@ -37,7 +41,7 @@ bool TranslatorVisitor::SCVTF_float_fix(bool sf, Imm<2> type, Imm<6> scale, Reg 
 bool TranslatorVisitor::UCVTF_float_fix(bool sf, Imm<2> type, Imm<6> scale, Reg Rn, Vec Vd) {
     const size_t intsize = sf ? 64 : 32;
     const auto fltsize = FPGetDataSize(type);
-    if (!fltsize || *fltsize == 16) {
+    if (!fltsize) {
         return UnallocatedEncoding();
     }
     if (!sf && !scale.Bit<5>()) {
@@ -47,6 +51,10 @@ bool TranslatorVisitor::UCVTF_float_fix(bool sf, Imm<2> type, Imm<6> scale, Reg 
     const FP::RoundingMode rounding_mode = ir.current_location->FPCR().RMode();
 
     const IR::U32U64 intval = X(intsize, Rn);
+    if (*fltsize == 16) {
+        V_scalar(16, Vd, ir.FPUnsignedFixedToHalf(intval, fracbits, FP::RoundingMode::Current));
+        return true;
+    }
     const IR::U32U64 fltval = [&]() -> IR::U32U64 {
         switch (*fltsize) {
         case 32:

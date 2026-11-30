@@ -11,11 +11,15 @@ namespace Dynarmic::A64 {
 bool TranslatorVisitor::SCVTF_float_int(bool sf, Imm<2> type, Reg Rn, Vec Vd) {
     const size_t intsize = sf ? 64 : 32;
     const auto fltsize = FPGetDataSize(type);
-    if (!fltsize || *fltsize == 16) {
+    if (!fltsize) {
         return UnallocatedEncoding();
     }
 
     const IR::U32U64 intval = X(intsize, Rn);
+    if (*fltsize == 16) {
+        V_scalar(16, Vd, ir.FPSignedFixedToHalf(intval, 0, FP::RoundingMode::Current));
+        return true;
+    }
     IR::U32U64 fltval;
 
     if (*fltsize == 32) {
@@ -34,11 +38,15 @@ bool TranslatorVisitor::SCVTF_float_int(bool sf, Imm<2> type, Reg Rn, Vec Vd) {
 bool TranslatorVisitor::UCVTF_float_int(bool sf, Imm<2> type, Reg Rn, Vec Vd) {
     const size_t intsize = sf ? 64 : 32;
     const auto fltsize = FPGetDataSize(type);
-    if (!fltsize || *fltsize == 16) {
+    if (!fltsize) {
         return UnallocatedEncoding();
     }
 
     const IR::U32U64 intval = X(intsize, Rn);
+    if (*fltsize == 16) {
+        V_scalar(16, Vd, ir.FPUnsignedFixedToHalf(intval, 0, FP::RoundingMode::Current));
+        return true;
+    }
     IR::U32U64 fltval;
 
     if (*fltsize == 32) {

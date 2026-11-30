@@ -194,7 +194,7 @@ bool ConvertFloat(TranslatorVisitor& v, bool Q, Imm<4> immh, Imm<3> immb, Vec Vn
         return v.DecodeError();
     }
 
-    if (immh == 0b0001 || immh == 0b0010 || immh == 0b0011) {
+    if (immh == 0b0001) {
         return v.ReservedValue();
     }
 
@@ -208,6 +208,22 @@ bool ConvertFloat(TranslatorVisitor& v, bool Q, Imm<4> immh, Imm<3> immb, Vec Vn
     const u8 fbits = static_cast<u8>(esize * 2) - concatenate(immh, immb).ZeroExtend<u8>();
 
     const IR::U128 operand = v.V(datasize, Vn);
+    if (esize == 16) {
+        IR::U128 result = v.ir.ZeroVector();
+        for (size_t lane = 0; lane < datasize / esize; ++lane) {
+            const IR::U16 value = v.ir.VectorGetElement(16, operand, lane);
+            const IR::U16 converted = direction == FloatConversionDirection::FixedToFloat
+                ? (signedness == Signedness::Signed
+                    ? v.ir.FPSignedFixedToHalf(value, fbits, FP::RoundingMode::Current)
+                    : v.ir.FPUnsignedFixedToHalf(value, fbits, FP::RoundingMode::Current))
+                : (signedness == Signedness::Signed
+                    ? v.ir.FPToFixedS16(value, fbits, rounding_mode)
+                    : v.ir.FPToFixedU16(value, fbits, rounding_mode));
+            result = v.ir.VectorSetElement(16, result, lane, converted);
+        }
+        v.V(datasize, Vd, result);
+        return true;
+    }
     const IR::U128 result = [&] {
         switch (direction) {
         case FloatConversionDirection::FixedToFloat:

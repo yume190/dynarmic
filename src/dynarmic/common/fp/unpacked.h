@@ -11,11 +11,11 @@
 #include <mcl/stdint.hpp>
 
 #include "dynarmic/common/fp/fpcr.h"
+#include "dynarmic/common/fp/rounding_mode.h"
 
 namespace Dynarmic::FP {
 
 class FPSR;
-enum class RoundingMode;
 
 enum class FPType {
     Nonzero,
@@ -72,12 +72,14 @@ FPT FPRoundBase(FPUnpacked op, FPCR fpcr, RoundingMode rounding, FPSR& fpsr);
 
 template<typename FPT>
 FPT FPRound(FPUnpacked op, FPCR fpcr, RoundingMode rounding, FPSR& fpsr) {
+    if (rounding == RoundingMode::Current) rounding = fpcr.RMode();
     fpcr.AHP(false);
     return FPRoundBase<FPT>(op, fpcr, rounding, fpsr);
 }
 
 template<typename FPT>
 FPT FPRoundCV(FPUnpacked op, FPCR fpcr, RoundingMode rounding, FPSR& fpsr) {
+    if (rounding == RoundingMode::Current) rounding = fpcr.RMode();
     fpcr.FZ16(false);
     return FPRoundBase<FPT>(op, fpcr, rounding, fpsr);
 }

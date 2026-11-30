@@ -213,14 +213,21 @@ bool ScalarFPConvertWithRound(TranslatorVisitor& v, Imm<4> immh, Imm<3> immb, Ve
         return v.ReservedValue();
     }
 
-    // TODO: We currently don't handle FP16, so bail like the ARM reference manual allows.
-    if ((immh_value & 0b1110) == 0b0010) {
-        return v.ReservedValue();
-    }
-
-    const size_t esize = (immh_value & 0b1000) != 0 ? 64 : 32;
+    const size_t esize = 8 << mcl::bit::highest_set_bit(immh_value);
     const size_t concat = concatenate(immh, immb).ZeroExtend();
     const size_t fbits = (esize * 2) - concat;
+    if (esize == 16) {
+        const IR::U16 operand = v.V_scalar(16, Vn);
+        const IR::U16 result = direction == FloatConversionDirection::FixedToFloat
+            ? (sign == Signedness::Signed
+                ? v.ir.FPSignedFixedToHalf(operand, fbits, FP::RoundingMode::Current)
+                : v.ir.FPUnsignedFixedToHalf(operand, fbits, FP::RoundingMode::Current))
+            : (sign == Signedness::Signed
+                ? v.ir.FPToFixedS16(operand, fbits, rounding_mode)
+                : v.ir.FPToFixedU16(operand, fbits, rounding_mode));
+        v.V_scalar(16, Vd, result);
+        return true;
+    }
 
     const IR::U32U64 operand = v.V_scalar(esize, Vn);
     const IR::U32U64 result = [&]() -> IR::U32U64 {
